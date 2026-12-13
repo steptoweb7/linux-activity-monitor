@@ -358,6 +358,7 @@ class BarChart(QWidget, Themed):
         self.hatch_nodata = False
         self.highlight_key = None
         self.y_max = None
+        self.axis_fn = None                 # optional: value -> text for the y-axis labels (reserves a left margin)
 
     def tooltip_fn(self, b):
         """Plain text (accessibility): header lines, then 'Category: duration'."""
@@ -379,7 +380,8 @@ class BarChart(QWidget, Themed):
         self.update()
 
     def _plot(self):
-        return QRectF(4, 6, self.width() - 8, self.height() - 6 - 22)
+        left = 58 if self.axis_fn else 4
+        return QRectF(left, 6, self.width() - left - 4, self.height() - 6 - 22)
 
     def _geom(self, i):
         r, n = self._plot(), max(len(self.bars), 1)
@@ -396,6 +398,13 @@ class BarChart(QWidget, Themed):
         for frac in (0.0, 0.5, 1.0):  # axis guide lines
             y = r.bottom() - r.height() * frac
             p.drawLine(QPointF(r.left(), y), QPointF(r.right(), y))
+        if self.axis_fn:                                  # y-axis scale: the bars are auto-scaled, so show the values
+            p.setPen(QColor(t.muted))
+            p.setFont(font(T.SIZE_SMALL - 1))
+            for frac in (0.0, 0.5, 1.0):
+                y = r.bottom() - r.height() * frac
+                p.drawText(QRectF(0, y - 8, r.left() - 6, 16), Qt.AlignRight | Qt.AlignVCenter,
+                           self.axis_fn(peak * frac))
         for i, b in enumerate(self.bars):
             col, _slot = self._geom(i)
             dim = self.sel is not None and b.key != self.sel

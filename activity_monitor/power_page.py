@@ -353,6 +353,8 @@ class PowerPage(QWidget):
         self.chart.value_fn = (lambda m: f"{m / 1000:.3f} kWh") if unit == "energy" else (lambda m: f"{m / 1000:.2f} {CURRENCY}")
         pk = {"day": "hour", "week": "day", "month": "day"}[v.period]
         self.chart_title.setText(f"{'Energy' if unit == 'energy' else 'Cost'} by {pk}")
+        self.chart.axis_fn = (lambda m: f"{m / 1000:.2f} kWh") if unit == "energy" else (
+            lambda m: f"{m / 1000:.2f} {CURRENCY}")
 
         def head(b):
             k = b.key
