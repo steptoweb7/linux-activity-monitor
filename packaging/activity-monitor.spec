@@ -34,7 +34,7 @@ python3 -m compileall -q %{buildroot}%{_datadir}/%{name}/activity_monitor || :
 %{_bindir}/activity-monitor
 %{_datadir}/%{name}/
 %{_datadir}/applications/activity-monitor.desktop
-%{_datadir}/icons/hicolor/scalable/apps/activity-monitor.svg
+%{_datadir}/icons/hicolor/*/apps/activity-monitor.png
 %{_datadir}/gnome-shell/extensions/activity-monitor@steptoweb7.github.io/
 %{_userunitdir}/activity-monitor.service
 %{_userunitdir}/activity-monitor-collector.service

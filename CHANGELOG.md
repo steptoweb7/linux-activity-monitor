@@ -7,6 +7,9 @@ Every release and what it brings. Format: [Keep a Changelog](https://keepachange
 ### Fixed
 - The window and tray now always show the application icon (taskbar entry was blank).
 
+### Changed
+- New application icon (PNG set 16-512 px) in the menu, taskbar and tray.
+
 ## [0.1.1] - 2026-12-13
 
 ### Added

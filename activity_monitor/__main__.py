@@ -1,5 +1,6 @@
 """Dashboard + tray entry point: `python -m activity_monitor [--background]`.
 The collector (`-m activity_monitor.collector`) runs separately; closing the window only hides it to the tray."""
+import glob
 import os
 import sys
 
@@ -35,10 +36,12 @@ class DashboardWindow(MainWindow):
 def app_icon():
     """The installed theme icon, or the SVG shipped next to the package (user-level installs, checkouts)."""
     here = os.path.dirname(os.path.abspath(__file__))
-    for rel in ("../../icons/hicolor/scalable/apps/activity-monitor.svg", "../packaging/icon.svg"):
-        path = os.path.normpath(os.path.join(here, rel))
-        if os.path.exists(path):
-            return QIcon(path)
+    icon = QIcon()
+    for pattern in ("../../icons/hicolor/*/apps/activity-monitor.png", "../packaging/icons/*/activity-monitor.png"):
+        for path in sorted(glob.glob(os.path.normpath(os.path.join(here, pattern)))):
+            icon.addFile(path)
+        if not icon.isNull():
+            return icon
     return QIcon.fromTheme("activity-monitor", QIcon.fromTheme("preferences-system-time"))
 
 

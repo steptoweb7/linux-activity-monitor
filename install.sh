@@ -32,7 +32,7 @@ if [ "$UNINSTALL" = 1 ]; then
     rm -f "$UNITDIR"/activity-monitor.service "$UNITDIR"/activity-monitor-collector.service
     rm -rf "$PREFIX/share/activity-monitor" "$PREFIX/share/gnome-shell/extensions/$UUID"
     rm -f "$PREFIX/bin/activity-monitor" "$PREFIX/share/applications/activity-monitor.desktop" \
-          "$PREFIX/share/icons/hicolor/scalable/apps/activity-monitor.svg"
+          "$PREFIX/share/icons/hicolor/scalable/apps/activity-monitor.svg" "$PREFIX"/share/icons/hicolor/*/apps/activity-monitor.png
     systemctl --user daemon-reload 2>/dev/null || true
     if [ "$PURGE" = 1 ]; then
         rm -rf "$DATA" "${XDG_CONFIG_HOME:-$HOME/.config}/activity-monitor"
