@@ -1,0 +1,12 @@
+#!/bin/sh
+# Launcher for Activity Monitor. @APPDIR@ is filled in at install time.
+APPDIR="@APPDIR@"
+export PYTHONPATH="$APPDIR${PYTHONPATH:+:$PYTHONPATH}"
+unit() { systemctl --user "$@" activity-monitor-collector.service activity-monitor.service; }
+case "$1" in
+    collector)          shift; exec python3 -m activity_monitor.collector "$@" ;;
+    enable-autostart)   unit enable --now && echo "Autostart enabled." ;;
+    disable-autostart)  unit disable --now && echo "Autostart disabled." ;;
+    --version|version)  exec python3 -c "import activity_monitor; print(activity_monitor.__version__)" ;;
+    *)                  exec python3 -m activity_monitor "$@" ;;
+esac

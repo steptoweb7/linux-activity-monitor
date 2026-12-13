@@ -1,0 +1,12 @@
+[Unit]
+Description=Activity Monitor tray icon
+PartOf=graphical-session.target
+After=graphical-session.target activity-monitor-collector.service
+
+[Service]
+ExecStart=@BINDIR@/activity-monitor --background
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

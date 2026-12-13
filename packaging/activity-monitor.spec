@@ -1,0 +1,50 @@
+Name:           activity-monitor
+Version:        0.1.0
+Release:        1%{?dist}
+Summary:        Screen time, app usage, energy and productivity monitor for Linux
+License:        MIT
+URL:            https://github.com/steptoweb7/linux-activity-monitor
+Source0:        %{name}-%{version}.tar.gz
+BuildArch:      noarch
+BuildRequires:  python3
+Requires:       python3
+Requires:       python3-pyside6
+Requires:       systemd
+Recommends:     libX11
+Recommends:     libXScreenSaver
+
+%description
+An open-source activity monitor for Linux. Tracks screen time, app usage,
+energy consumption, electricity costs, productivity and system activity in a
+clean interface. All data stays on this computer: no telemetry, no accounts,
+no network access. Runs as a normal user; no root privileges are needed.
+
+%prep
+%autosetup
+
+%build
+
+%install
+packaging/stage.sh . %{buildroot} %{_prefix} %{_userunitdir}
+python3 -m compileall -q %{buildroot}%{_datadir}/%{name}/activity_monitor || :
+
+%files
+%license LICENSE THIRD_PARTY_NOTICES.md
+%doc README.md CHANGELOG.md
+%{_bindir}/activity-monitor
+%{_datadir}/%{name}/
+%{_datadir}/applications/activity-monitor.desktop
+%{_datadir}/icons/hicolor/scalable/apps/activity-monitor.svg
+%{_datadir}/gnome-shell/extensions/activity-monitor@steptoweb7.github.io/
+%{_userunitdir}/activity-monitor.service
+%{_userunitdir}/activity-monitor-collector.service
+
+%post
+cat <<MSG
+Activity Monitor installed. Start it from the application menu.
+Optional autostart at login (per user):  activity-monitor enable-autostart
+MSG
+
+%changelog
+* Sun Dec 13 2026 Activity Monitor contributors - 0.1.0-1
+- Initial pre-release

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Activity Monitor
+GenericName=Screen time and energy monitor
+Comment=Track screen time, app usage, energy consumption and productivity
+Exec=activity-monitor
+Icon=activity-monitor
+Terminal=false
+Categories=System;Monitor;
+Keywords=screen time;activity;usage;energy;power;productivity;
+StartupWMClass=activity-monitor

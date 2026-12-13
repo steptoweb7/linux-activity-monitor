@@ -1,0 +1,7 @@
+{
+  "uuid": "activity-monitor@steptoweb7.github.io",
+  "name": "Activity Monitor",
+  "description": "Reports which application has the focus to the Activity Monitor collector over the session bus. Only the application identity is sent: no window titles, no content.",
+  "shell-version": ["45", "46", "47", "48", "49"],
+  "url": "https://github.com/steptoweb7/linux-activity-monitor"
+}

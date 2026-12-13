@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+dist/
+build/
+*.rpm
+*.tar.gz
+.venv/
+.idea/
+.vscode/
+.claude/
+.env
+*.pdf

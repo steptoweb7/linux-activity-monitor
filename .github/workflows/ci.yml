@@ -1,0 +1,31 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - name: Install dependencies
+        run: dnf install -y python3 python3-pyside6 git rpm-build systemd libX11 libXScreenSaver
+      - uses: actions/checkout@v4
+      - name: Unit tests
+        run: QT_QPA_PLATFORM=offscreen python3 -m unittest discover -s tests -v
+      - name: Install script smoke test (no root, no network)
+        run: |
+          ./install.sh --no-deps --no-autostart --prefix "$RUNNER_TEMP/prefix"
+          "$RUNNER_TEMP/prefix/bin/activity-monitor" --version
+          ./install.sh --no-deps --uninstall --purge --prefix "$RUNNER_TEMP/prefix"
+      - name: Build RPM
+        run: |
+          git config --global --add safe.directory "$PWD"
+          packaging/build-release.sh
+      - name: Install the RPM
+        run: dnf install -y dist/activity-monitor.noarch.rpm && activity-monitor --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/

@@ -1,0 +1,14 @@
+[Unit]
+Description=Activity Monitor collector (records focus, idle and power locally)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=@BINDIR@/activity-monitor collector
+Restart=on-failure
+RestartSec=5
+Nice=10
+MemoryMax=400M
+
+[Install]
+WantedBy=graphical-session.target

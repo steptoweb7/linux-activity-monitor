@@ -1,0 +1,28 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - name: Install dependencies
+        run: dnf install -y python3 python3-pyside6 git rpm-build gh
+      - uses: actions/checkout@v4
+      - name: Tests
+        run: QT_QPA_PLATFORM=offscreen python3 -m unittest discover -s tests
+      - name: Build artifacts
+        run: |
+          git config --global --add safe.directory "$PWD"
+          packaging/build-release.sh
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
+            --title "Activity Monitor ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md --prerelease
