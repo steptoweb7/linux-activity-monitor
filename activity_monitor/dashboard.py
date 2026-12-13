@@ -321,7 +321,7 @@ class MainWindow(QWidget):
     def _fill_tabs(self, app, v):
         """Top 5 tabs of a browser for the period (or the selected day). Real data only, never guessed."""
         a_ms, b_ms = usage.range_ms(*((v.selected_day,) * 2 if v.selected_day else (v.first, v.last)))
-        tv = tabs.top_tabs(self.store, app, a_ms, b_ms)
+        tv = tabs.top_tabs(self.store, app, a_ms, b_ms, site_fn=tabs.site_for_title)
         rows = list(tv.rows)
         if tv.other_ms:
             rows.append(model.Row("", "Other tabs", tv.other_ms, usage.share(tv.other_ms, tv.total_ms), "other", []))

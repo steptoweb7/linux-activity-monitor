@@ -85,5 +85,41 @@ class EngineTabs(Base):
         self.assertEqual(v.total_ms, 94 * MIN)
 
 
+class SiteLookup(unittest.TestCase):
+    def setUp(self):
+        import sqlite3
+        tabs._cache.clear()
+        self.root = tempfile.mkdtemp()
+        prof = os.path.join(self.root, "Default")
+        os.makedirs(prof)
+        con = sqlite3.connect(os.path.join(prof, "History"))
+        con.execute("CREATE TABLE urls(id INTEGER PRIMARY KEY, url TEXT, title TEXT, last_visit_time INTEGER)")
+        con.executemany("INSERT INTO urls(url,title,last_visit_time) VALUES(?,?,?)", [
+            ("https://www.emag.ro/carcasa-pc/pd/D3VQ637BM/?ref=infinite_scroll&recid=abc123", "Carcase PC Corenia - eMAG.ro", 20),
+            ("https://old.example.com/x", "Carcase PC Corenia - eMAG.ro", 10),
+            ("https://www.netflix.com/watch/1", "Netflix", 5)])
+        con.commit(); con.close()
+        self.roots = {"chromium": [self.root]}
+
+    def test_host_comes_from_browser_history_without_www_or_query(self):
+        self.assertEqual(tabs.site_for_title(BRAVE, "Carcase PC Corenia - eMAG.ro", self.roots), "emag.ro")
+        self.assertEqual(tabs.site_for_title(BRAVE, "Netflix", self.roots), "netflix.com")
+
+    def test_unknown_title_or_missing_history_gives_none(self):
+        self.assertIsNone(tabs.site_for_title(BRAVE, "Never visited", self.roots))
+        self.assertIsNone(tabs.site_for_title(BRAVE, "Netflix", {"chromium": ["/nonexistent"]}))
+        self.assertIsNone(tabs.site_for_title("org.kde.konsole", "Netflix", self.roots))
+
+    def test_display_name_is_short_site_and_title(self):
+        long_title = "Carcasa PC ATX Corenia Blade Concept Limited MOD Edition Open Air Metal CNC iluminare RGB"
+        name = tabs.display_name("emag.ro", long_title)
+        self.assertTrue(name.startswith("emag.ro \u00b7 Carcasa PC ATX"))
+        self.assertLessEqual(len(name), tabs.DISPLAY_LEN)
+        self.assertTrue(name.endswith("\u2026"))
+        self.assertEqual(tabs.display_name("emag.ro", "Carcase PC Corenia - eMAG.ro"), "emag.ro \u00b7 Carcase PC Corenia")
+        self.assertEqual(tabs.display_name(None, "Netflix"), "Netflix")
+        self.assertEqual(tabs.display_name("netflix.com", "Netflix"), "netflix.com \u00b7 Netflix")
+
+
 if __name__ == "__main__":
     unittest.main()

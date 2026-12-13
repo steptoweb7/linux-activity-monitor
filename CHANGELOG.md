@@ -5,7 +5,7 @@ Every release and what it brings. Format: [Keep a Changelog](https://keepachange
 ## [Unreleased]
 
 ### Added
-- **Top 5 tabs** in a browser's detail view (KDE Plasma). New Settings option **Browser tabs** (off by default) stores the active tab's title next to the browser's time; tab switches split the time per tab. Only browser windows are read, never URLs or page contents. See SECURITY.md.
+- **Top 5 tabs** in a browser's detail view (KDE Plasma). New Settings option **Browser tabs** (off by default) stores the active tab's title next to the browser's time; tab switches split the time per tab. Each row shows the site and a shortened title (e.g. `emag.ro · Carcase PC Corenia`); the site is looked up read-only in the browser's own history on this computer and is never stored. Only browser windows are read, never URLs or page contents. See SECURITY.md.
 
 ### Changed
 - Durations everywhere (pages, charts, tooltips, reports) now always show hours and minutes with padded minutes: `10h 20m`, `6h 05m`, `2h 00m`, `0h 45m`.
