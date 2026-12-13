@@ -90,10 +90,10 @@ class Telemetry:
         self.n = 0
         self.cg = {}              # pid -> (starttime, app)
         self.drm_pids = set()
-        self.gpu_power = self._gpu_power_files()
         self.notes = []
         rd = _num(os.path.join(rapl, "energy_uj"))
         self.rapl_ok = rd is not None
+        self.gpu_power = self._gpu_power_files()
         self.rapl_range = _num(os.path.join(rapl, "max_energy_range_uj")) or 0.0
         if not self.rapl_ok:
             self.notes.append("CPU energy counter (RAPL) is not readable: CPU time is left unattributed.")
@@ -108,6 +108,12 @@ class Telemetry:
                 if (_read(os.path.join(d, "name")) or "").strip() != "amdgpu":
                     continue
                 pdev = os.path.basename(os.path.realpath(os.path.join(d, "device")))
+                if os.path.exists(os.path.join(d, "power1_input")) and self.rapl_ok:
+                    # amdgpu reports an APU's socket power as power1_input; that already includes the CPU package
+                    # measured by RAPL. Counting it again as "GPU power" would double count: leave it in the CPU figure.
+                    self.notes.append(f"Integrated GPU {pdev}: its power is part of the CPU package reading and is "
+                                      "not counted a second time.")
+                    continue
                 for f in ("power1_average", "power1_input"):
                     if os.path.exists(os.path.join(d, f)):
                         out[pdev] = os.path.join(d, f)

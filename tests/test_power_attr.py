@@ -102,6 +102,22 @@ class TopApps(unittest.TestCase):
         self.assertEqual(str(P.money(t.rows[0].cost)), "1.00")       # 0.5 kWh x 2 per kWh
 
 
+class IntegratedGpuTests(unittest.TestCase):
+    def test_apu_socket_power_is_not_counted_twice(self):
+        root = tempfile.mkdtemp()
+        hw, rapl = os.path.join(root, "hwmon"), os.path.join(root, "rapl")
+        os.makedirs(rapl); open(os.path.join(rapl, "energy_uj"), "w").write("1000\n")
+        for n, f in (("hwmon3", "power1_average"), ("hwmon4", "power1_input")):
+            d = os.path.join(hw, n); os.makedirs(d)
+            open(os.path.join(d, "name"), "w").write("amdgpu\n")
+            open(os.path.join(d, f), "w").write("30000000\n")
+            os.makedirs(os.path.join(d, "dev_" + n))
+            os.symlink(os.path.join(d, "dev_" + n), os.path.join(d, "device"))
+        t = A.Telemetry(proc=os.path.join(root, "proc"), rapl=rapl, hwmon=hw)
+        self.assertEqual(sorted(os.path.basename(os.path.dirname(p)) for p in t.gpu_power.values()), ["hwmon3"])
+        self.assertTrue(any("not counted a second time" in n for n in t.notes))
+
+
 class AppPowerCardTests(unittest.TestCase):
     def test_app_detail_card_shows_energy_and_na(self):
         import os, tempfile

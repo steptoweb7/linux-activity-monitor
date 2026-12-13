@@ -410,7 +410,8 @@ class PowerPage(QWidget):
         else:
             self.live_value.setText(f"{lv['ac_w']:.0f} W")
             kind = P.QUALITY_LABEL.get(lv["quality"], lv["quality"])
-            extra = f" (PSU output {lv['dc_w']:.0f} W DC)" if lv["kind"] != "plug_ac" else ""
+            extra = (f" from {lv['dc_w']:.0f} W DC measured at the PSU output (efficiency curve, not verified with a "
+                     "wall meter)") if lv["kind"] != "plug_ac" else ""
             self.live_sub.setText(f"{kind}{extra} · {source_label} · updated "
                                   f"{datetime.fromtimestamp(lv['utc_ms'] / 1000):%H:%M:%S}. Live value; "
                                   f"the charts above show the selected period.")

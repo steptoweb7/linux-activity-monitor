@@ -6,6 +6,20 @@ from collections import namedtuple
 Identity = namedtuple("Identity", "app_id name desktop_id icon")
 
 ALIASES = {}  # lower-case window id -> canonical id, for apps that report several ids
+
+
+def load_user_aliases():
+    """Optional $XDG_CONFIG_HOME/activity-monitor/aliases.json: {"other.id": "canonical.id"}. Lets the user merge an
+    app that shows up under two ids (window class vs desktop file) so its time and energy are counted once."""
+    import json
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    try:
+        with open(os.path.join(base, "activity-monitor", "aliases.json"), encoding="utf-8") as f:
+            for k, v in json.load(f).items():
+                if isinstance(k, str) and isinstance(v, str) and k and v:
+                    ALIASES[k.lower()] = v
+    except (OSError, ValueError, AttributeError):
+        pass
 SHELL = ("plasmashell", "krunner", "org.kde.krunner", "kwin", "kscreenlocker", "ksmserver",
          "xwaylandvideobridge", "org.freedesktop.impl.portal", "polkit-kde-authentication-agent")
 TRACKER_SELF = ("activity-monitor", "activitymonitor", "activity_monitor")
@@ -65,6 +79,9 @@ def steam_game_name(app_id):
         except OSError:
             continue
     return None
+
+
+load_user_aliases()
 
 
 def canonical(key):
