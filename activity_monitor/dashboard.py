@@ -10,13 +10,13 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDateEdit, QD
                                QListWidget, QListWidgetItem, QMessageBox, QScrollArea, QSpinBox, QVBoxLayout,
                                QWidget)
 
-from . import model, pc_model, power as P, power_model, prod_model, theme as T, usage
+from . import model, pc_model, power as P, power_model, prod_model, theme as T, uptime, usage
 from .insights_pages import PcTimelinePage, ProductivityPage
 from .power_page import AppPowerCard, PowerPage
 from .categories import Categories
 from .usage import fmt_duration
-from .widgets import (Card, FlatButton, HourlyChart, PeriodPicker, Sidebar, Toggle, UsageSummary,
-                      UsageTable, font)
+from .widgets import (Card, FlatButton, HourlyChart, PeriodPicker, Sidebar, Toggle, UptimeCard,
+                      UsageSummary, UsageTable, font)
 
 SERVICE, PATH, IFACE = "io.github.steptoweb7.ActivityMonitor.Collector", "/Collector", "io.github.steptoweb7.ActivityMonitor.Collector"
 
@@ -146,6 +146,7 @@ class MainWindow(QWidget):
 
         self.summary = UsageSummary()
         self.summary.day_selected.connect(self._bar_selected)
+        self.uptime = UptimeCard()
         self.hourly = HourlyChart()
         self.app_power = AppPowerCard()
         self.most = UsageTable("Most used")
@@ -172,8 +173,8 @@ class MainWindow(QWidget):
         self.prod_page.regenerate.connect(self._regen_prod_report)
         self.pc_page = PcTimelinePage()
         self.settings = self._build_settings()
-        for w in (self.prod_page, self.pc_page, self.power_page, self.summary, self.hourly, self.app_power, self.most, self.search_box, self.apps_table,
-                  self.cat_table, self.timeline_card, self.settings):
+        for w in (self.prod_page, self.pc_page, self.power_page, self.summary, self.uptime, self.hourly, self.app_power, self.most,
+                  self.search_box, self.apps_table, self.cat_table, self.timeline_card, self.settings):
             self.host_lay.addWidget(w)
         self.host_lay.addStretch(1)
 
@@ -277,6 +278,7 @@ class MainWindow(QWidget):
 
         on_overview = key == "overview" or bool(detail)
         self.summary.setVisible(on_overview)
+        self.uptime.setVisible(key == "overview" and not detail)
         self.hourly.setVisible(on_overview and bool(v.hour_bars))
         self.most.setVisible(key == "overview" and not detail)
         self.app_power.setVisible(bool(detail))
@@ -291,6 +293,9 @@ class MainWindow(QWidget):
             self.summary.show_view(v, t, self.selected_day)
             if v.hour_bars:
                 self.hourly.show_view(v, t)
+        if key == "overview" and not detail:
+            self.uptime.show_view(uptime.build(self.store, period, self.picker.anchor), t,
+                                  lambda: uptime.current_ms(self.store))
         if detail:
             self._fill_app_power(detail, v)
         sel = f" — {v.selected_day.strftime('%A, %B %-d')}" if (v.selected_day and period != "day") else ""
@@ -323,7 +328,7 @@ class MainWindow(QWidget):
 
     def _refresh_insight(self, key):
         """Productivity Insights / PC Activity Timeline: hide every screen-time card, reuse picker, cards and tokens."""
-        for w in (self.summary, self.hourly, self.most, self.search_box, self.apps_table, self.cat_table,
+        for w in (self.summary, self.uptime, self.hourly, self.most, self.search_box, self.apps_table, self.cat_table,
                   self.timeline_card, self.settings, self.detail_head, self.app_power):
             w.setVisible(False)
         msgs = []
@@ -355,7 +360,7 @@ class MainWindow(QWidget):
 
     def _refresh_power(self):
         """Power Usage page: hides every screen-time card; same picker, cards, charts and tokens."""
-        for w in (self.summary, self.hourly, self.most, self.search_box, self.apps_table, self.cat_table,
+        for w in (self.summary, self.uptime, self.hourly, self.most, self.search_box, self.apps_table, self.cat_table,
                   self.timeline_card, self.settings, self.detail_head, self.app_power):
             w.setVisible(False)
         self.power_page.setVisible(True)

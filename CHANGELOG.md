@@ -4,6 +4,9 @@ Every release and what it brings. Format: [Keep a Changelog](https://keepachange
 
 ## [Unreleased]
 
+### Added
+- Overview: **PC uptime** card with *Current Uptime* (awake time since the last start, ticking every second, resets on shutdown/restart) and *Daily Uptime* (awake time of the selected day summed over every start and stop; Weekly/Monthly with a daily average and per-day chart). Idle and locked time count; power-off, sleep and hibernate do not. Built from the persisted power history, so it survives restarts and keeps daily, weekly and monthly history.
+
 ## [0.1.2] - 2026-12-13
 
 ### Added

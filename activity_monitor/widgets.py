@@ -1,7 +1,7 @@
 """Reusable dashboard widgets: Sidebar, PeriodPicker, UsageSummary, HourlyChart/BarChart, UsageTable."""
 from datetime import date, timedelta
 
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QBrush, QColor, QFont, QIcon, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QPushButton, QToolTip, QVBoxLayout,
                                QWidget)
@@ -555,6 +555,89 @@ class UsageSummary(Card):
             self.sub.setText("")
         self.note.setText(v.coverage_note)
         self.note.setVisible(bool(v.coverage_note))
+
+
+def fmt_clock(ms):
+    """Live uptime: '2h 05m 13s' (days shown when over 24 h)."""
+    s = max(0, int(ms // 1000))
+    d, s = divmod(s, 86400)
+    h, s = divmod(s, 3600)
+    m, s = divmod(s, 60)
+    return (f"{d}d " if d else "") + f"{h}h {m:02d}m {s:02d}s"
+
+
+class UptimeCard(Card):
+    """Overview: 'Current Uptime' (since the last boot, ticking every second) and 'Daily Uptime' (awake time of the
+    selected day, summed over all boots), with a per-day chart for week/month. Sleep and power-off are not counted."""
+    TITLES = {"day": "Daily Uptime", "week": "Weekly Uptime", "month": "Monthly Uptime"}
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        head = QLabel("PC uptime")
+        head.setObjectName("cardTitle")
+        self.lay.addWidget(head)
+        row = QHBoxLayout()
+        row.setSpacing(T.SPACING[4])
+        self.cur_title, self.cur_value, self.cur_sub = self._block("Current Uptime")
+        self.tot_title, self.tot_value, self.tot_sub = self._block("Daily Uptime")
+        for blk in (self.cur_block, self.tot_block):
+            blk.setFixedWidth(230)
+            row.addWidget(blk)
+        self.chart = BarChart(height=110, selectable=False)
+        row.addWidget(self.chart, 1)
+        self.tail = QWidget()                     # keeps the two blocks left-aligned when the chart is hidden (Day)
+        row.addWidget(self.tail, 1)
+        self.lay.addLayout(row)
+        self.current_fn = lambda: None
+        self.tick = QTimer(self)
+        self.tick.timeout.connect(self._update_current)
+        self.tick.start(1000)
+
+    def _block(self, title):
+        t = QLabel(title)
+        t.setObjectName("cardTitle")
+        val = QLabel("—")
+        val.setObjectName("metricSm")
+        sub = QLabel("")
+        sub.setObjectName("muted")
+        sub.setWordWrap(True)
+        lay = QVBoxLayout()
+        lay.setSpacing(2)
+        for w in (t, val, sub):
+            lay.addWidget(w)
+        lay.addStretch(1)
+        box = QWidget()
+        box.setLayout(lay)
+        setattr(self, "cur_block" if title.startswith("Current") else "tot_block", box)
+        return t, val, sub
+
+    def _update_current(self):
+        if self.isHidden():
+            return
+        ms = self.current_fn()
+        self.cur_value.setText("—" if ms is None else fmt_clock(ms))
+        self.cur_value.setAccessibleName(f"Current Uptime: {self.cur_value.text()}")
+
+    def show_view(self, v, tokens, current_fn):
+        self.current_fn = current_fn
+        self._update_current()
+        self.cur_sub.setText("Since the last start; sleep not counted")
+        self.tot_title.setText(self.TITLES[v.period])
+        self.tot_value.setText(fmt_duration(v.total) if v.has_data else "—")
+        self.tot_value.setAccessibleName(f"{self.TITLES[v.period]}: {self.tot_value.text()}")
+        if v.period == "day":
+            self.tot_sub.setText(v.first.strftime("%A, %B %-d") + " · all starts, sleep not counted")
+        else:
+            self.tot_sub.setText(f"Daily average {fmt_duration(v.daily_avg)}")
+        self.chart.setVisible(v.period != "day")
+        self.tail.setVisible(v.period == "day")
+        if v.period != "day":
+            self.chart.set_tokens(tokens)
+            self.chart.axis_every = 1 if len(v.bars) <= 7 else 5
+            self.chart.color_fn = lambda cat, dark: tokens.accent
+            self.chart.name_fn = lambda cat: "Uptime"
+            self.chart.head_fn = lambda b: [b.key.strftime("%A, %B %-d")] + ([] if not b.nodata else ["No data"])
+            self.chart.set_bars(v.bars)
 
 
 class HourlyChart(Card):
