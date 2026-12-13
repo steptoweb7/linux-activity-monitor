@@ -32,12 +32,23 @@ class DashboardWindow(MainWindow):
         self.hide()
 
 
+def app_icon():
+    """The installed theme icon, or the SVG shipped next to the package (user-level installs, checkouts)."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    for rel in ("../../icons/hicolor/scalable/apps/activity-monitor.svg", "../packaging/icon.svg"):
+        path = os.path.normpath(os.path.join(here, rel))
+        if os.path.exists(path):
+            return QIcon(path)
+    return QIcon.fromTheme("activity-monitor", QIcon.fromTheme("preferences-system-time"))
+
+
 def main(argv=None):
     argv = argv if argv is not None else sys.argv
     app = QApplication(argv)
-    app.setApplicationName("Activity")
+    app.setApplicationName("Activity Monitor")
     app.setDesktopFileName("activity-monitor")
     app.setQuitOnLastWindowClosed(False)
+    app.setWindowIcon(app_icon())
     bus = QDBusConnection.sessionBus()
     if not bus.registerService(DASH_SERVICE):  # already running: just raise its window
         if "--background" not in argv:
@@ -61,7 +72,7 @@ def main(argv=None):
 
     bus.registerObject(DASH_PATH, ShowService(show), QDBusConnection.ExportAllSlots)
 
-    icon = QIcon.fromTheme("chronometer", QIcon.fromTheme("preferences-system-time"))
+    icon = app_icon()
     tray = QSystemTrayIcon(icon)
     menu = QMenu()
     menu.addAction("Open Activity", show)

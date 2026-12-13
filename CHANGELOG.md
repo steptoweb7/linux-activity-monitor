@@ -4,7 +4,8 @@ Every release and what it brings. Format: [Keep a Changelog](https://keepachange
 
 ## [Unreleased]
 
-Nothing yet.
+### Fixed
+- The window and tray now always show the application icon (taskbar entry was blank).
 
 ## [0.1.1] - 2026-12-13
 
