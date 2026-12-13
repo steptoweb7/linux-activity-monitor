@@ -699,6 +699,8 @@ class _TableCanvas(QWidget):
     def __init__(self, table):
         super().__init__(table)
         self.table, self.items, self.hover, self.focus_i = table, [], None, 0
+        self.sel = None              # identity of the selected row (read-only lists); survives refreshes
+        self.kbd = False             # focus ring only while the keyboard is used, never after a mouse click
         self.setMouseTracking(True)
         self.setFocusPolicy(Qt.StrongFocus)
 
@@ -733,9 +735,13 @@ class _TableCanvas(QWidget):
         for i, (r, depth) in enumerate(self.items):
             y = 26 + i * T.ROW_H
             row = QRectF(0, y, w, T.ROW_H)
-            if i == self.hover and tb.clickable:
+            selected = not tb.clickable and self.sel is not None and self.sel == (r.key or r.name)
+            if selected or i == self.hover:
                 p.setPen(Qt.NoPen)
-                p.setBrush(QColor(tk.hover))
+                c = QColor(tk.accent) if selected else QColor(tk.hover)
+                if selected:
+                    c.setAlphaF(0.16)
+                p.setBrush(c)
                 p.drawRoundedRect(row.adjusted(-6, 1, 6, -1), 8, 8)
             elif i:
                 p.setPen(QPen(QColor(tk.border), 1))
@@ -761,7 +767,7 @@ class _TableCanvas(QWidget):
             p.setPen(QColor(tk.muted))
             p.drawText(QRectF(w - 112, y, 100, T.ROW_H), Qt.AlignRight | Qt.AlignVCenter,
                        "–" if r.share is None else f"{round(r.share * 100)}%")
-            if self.hasFocus() and i == self.focus_i:
+            if self.kbd and self.hasFocus() and i == self.focus_i:
                 p.setPen(QPen(QColor(tk.accent_text), 2))
                 p.setBrush(Qt.NoBrush)
                 p.drawRoundedRect(row.adjusted(-6, 1, 6, -1), 8, 8)
@@ -775,6 +781,8 @@ class _TableCanvas(QWidget):
         if i != self.hover:
             self.hover = i
             self.setCursor(Qt.PointingHandCursor if i is not None and self.table.clickable else Qt.ArrowCursor)
+            r = self.items[i][0] if i is not None else None
+            self.setToolTip("" if r is None else f"{r.name}\n{fmt_duration(r.ms)}")     # full text of elided names
             self.update()
 
     def leaveEvent(self, _):
@@ -784,7 +792,11 @@ class _TableCanvas(QWidget):
     def mousePressEvent(self, e):
         i = self._at(e.position())
         if i is not None:
-            self.focus_i = i
+            self.focus_i, self.kbd = i, False
+            if not self.table.clickable:
+                r = self.items[i][0]
+                self.sel = r.key or r.name
+                self.update()
             self._activate(i, e.position().x() < 24 + 28 * 0 + 20)
 
     def _activate(self, i, chevron=False):
@@ -802,6 +814,7 @@ class _TableCanvas(QWidget):
     def keyPressEvent(self, e):
         if not self.items:
             return super().keyPressEvent(e)
+        self.kbd = True
         if e.key() == Qt.Key_Down:
             self.focus_i = min(self.focus_i + 1, len(self.items) - 1)
         elif e.key() == Qt.Key_Up:
