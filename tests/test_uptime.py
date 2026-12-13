@@ -63,6 +63,18 @@ class UptimeTests(unittest.TestCase):
         self.assertFalse(v.has_data)
         self.assertEqual(v.total, 0)
 
+    def test_duration_format_always_hours_and_minutes(self):
+        from activity_monitor.usage import fmt_duration as f
+        m = 60_000
+        self.assertEqual([f(620 * m), f(365 * m), f(120 * m), f(45 * m), f(0), f(30_000)],
+                         ["10h 20m", "6h 05m", "2h 00m", "0h 45m", "0h 00m", "<1m"])
+
+    def test_view_is_live_only_while_today_is_running(self):
+        self.boot("a", ms(2026, 12, 7, 8), None, "running")
+        now = ms(2026, 12, 7, 12)
+        self.assertTrue(U.build(self.st, "day", date(2026, 12, 7), now).live)
+        self.assertFalse(U.build(self.st, "day", date(2026, 12, 6), now).live)
+
 
 if __name__ == "__main__":
     unittest.main()

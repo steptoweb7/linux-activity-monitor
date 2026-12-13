@@ -1,4 +1,5 @@
 """Reusable dashboard widgets: Sidebar, PeriodPicker, UsageSummary, HourlyChart/BarChart, UsageTable."""
+import time
 from datetime import date, timedelta
 
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, Signal
@@ -589,6 +590,7 @@ class UptimeCard(Card):
         row.addWidget(self.tail, 1)
         self.lay.addLayout(row)
         self.current_fn = lambda: None
+        self._live = None                         # (total_ms, monotonic_s) while the shown range includes today
         self.tick = QTimer(self)
         self.tick.timeout.connect(self._update_current)
         self.tick.start(1000)
@@ -614,12 +616,17 @@ class UptimeCard(Card):
     def _update_current(self):
         if self.isHidden():
             return
+        if self._live:                            # Daily Uptime keeps counting between refreshes
+            base, t0 = self._live
+            self.tot_value.setText(fmt_duration(base + int((time.monotonic() - t0) * 1000)))
+            self.tot_value.setAccessibleName(f"{self.tot_title.text()}: {self.tot_value.text()}")
         ms = self.current_fn()
         self.cur_value.setText("—" if ms is None else fmt_clock(ms))
         self.cur_value.setAccessibleName(f"Current Uptime: {self.cur_value.text()}")
 
     def show_view(self, v, tokens, current_fn):
         self.current_fn = current_fn
+        self._live = (v.total, time.monotonic()) if v.live else None
         self._update_current()
         self.cur_sub.setText("Since the last start; sleep not counted")
         self.tot_title.setText(self.TITLES[v.period])

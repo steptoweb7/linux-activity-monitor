@@ -4,6 +4,10 @@ Every release and what it brings. Format: [Keep a Changelog](https://keepachange
 
 ## [Unreleased]
 
+### Changed
+- Durations everywhere (pages, charts, tooltips, reports) now always show hours and minutes with padded minutes: `10h 20m`, `6h 05m`, `2h 00m`, `0h 45m`.
+- Daily Uptime keeps counting in real time (Current Uptime still shows hours, minutes and seconds).
+
 ## [0.2.0] - 2026-12-13
 
 ### Added

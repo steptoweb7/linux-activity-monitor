@@ -6,16 +6,14 @@ HOUR_MS = 3600_000
 
 
 def fmt_duration(ms):
-    """'4h 32m', '28m', '<1m', '0m'. Input in milliseconds."""
+    """Always hours and minutes, minutes zero-padded: '10h 20m', '6h 05m', '2h 00m', '0h 45m'. '<1m' under a minute."""
     s = ms / 1000
     if s <= 0:
-        return "0m"
+        return "0h 00m"
     if s < 60:
         return "<1m"
     h, m = divmod(int(round(s / 60)), 60)
-    if h and m:
-        return f"{h}h {m}m"
-    return f"{h}h" if h else f"{m}m"
+    return f"{h}h {m:02d}m"
 
 
 def local_midnight_ms(d):

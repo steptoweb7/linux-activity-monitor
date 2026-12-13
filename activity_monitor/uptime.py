@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from . import pc_model, usage
 from .model import Bar
 
-UptimeView = namedtuple("UptimeView", "period first last total daily_avg avg_days bars has_data first_date")
+UptimeView = namedtuple("UptimeView", "period first last total daily_avg avg_days bars has_data first_date live")
 
 
 def _now(now_ms):
@@ -51,4 +51,5 @@ def build(store, period, anchor, now_ms=None):
                             [("up", ms)] if ms else [], future, (first_date is None or d < first_date) and not future))
             d += timedelta(days=1)
     days = 1 if period == "day" else usage.elapsed_days(first, last, today, first_date)
-    return UptimeView(period, first, last, total, total // days, days, bars, bool(segs), first_date)
+    live = first <= today <= last and any(bt[3] == "running" for bt in boots)   # today's total is still growing
+    return UptimeView(period, first, last, total, total // days, days, bars, bool(segs), first_date, live)
