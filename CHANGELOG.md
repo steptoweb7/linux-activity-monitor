@@ -4,8 +4,16 @@ Every release and what it brings. Format: [Keep a Changelog](https://keepachange
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-13
+
+### Added
+- Power chart: a value scale (kWh or your currency) next to the bars. Energy and Cost have the same shape when the tariff is constant, so the toggle looked like it did nothing.
+- Optional `aliases.json` in the config directory (`{"other.id": "canonical.id"}`) to merge an app that appears under two ids, so its time and energy are counted once.
+
 ### Fixed
-- The window and tray now always show the application icon (taskbar entry was blank).
+- Power: an integrated AMD GPU's socket power (`power1_input`) is no longer attributed to apps as separate "GPU power"; it is already part of the CPU package energy read from RAPL, so it was counted twice. The diagnostics explain this.
+- Power: the live card separates what is measured (DC watts at the PSU output) from what is estimated (AC watts from the efficiency curve, not verified with a wall meter).
+- The window and tray now always show the application icon (the taskbar entry was blank).
 - The application-menu icon did not show on KDE: the installer no longer writes a GTK icon cache and refreshes the desktop cache instead.
 
 ### Changed

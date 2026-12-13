@@ -1,7 +1,7 @@
 import os, sys, tempfile, unittest
 from datetime import date, datetime
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from activity_monitor import model, usage
+from activity_monitor import model
 from activity_monitor.engine import identity
 from activity_monitor.store import Store
 

@@ -1,5 +1,5 @@
 import os, sys, tempfile, unittest
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from activity_monitor import pc_journal as J, pc_model as PC, prod_model as PM, prod_report as PR, usage
 from activity_monitor.store import Store
