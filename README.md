@@ -103,9 +103,9 @@ python3 tools/screenshots.py docs/screenshots-out   # demo-data screenshots
 packaging/build-release.sh                          # tarball + RPM into dist/
 ```
 
-## Roadmap
+## Changelog
 
-Planned work and what each step brings: [ROADMAP.md](ROADMAP.md). Released changes: [CHANGELOG.md](CHANGELOG.md).
+Every release and what it brings: [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

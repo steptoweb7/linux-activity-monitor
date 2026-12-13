@@ -4,7 +4,7 @@ Thanks for helping. Bug reports with your desktop, session type (Wayland/X11) an
 
 ## Keep the docs current
 
-User-visible changes go into [CHANGELOG.md](CHANGELOG.md); planned work lives in [ROADMAP.md](ROADMAP.md).
+Every user-visible change (feature, option, fix) goes into [CHANGELOG.md](CHANGELOG.md) under `Unreleased`, with what it brings for the user.
 
 ## Setup and tests
 

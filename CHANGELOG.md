@@ -1,23 +1,27 @@
 # Changelog
 
-All notable changes are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
+Every release and what it brings. Format: [Keep a Changelog](https://keepachangelog.com/); versions follow [Semantic Versioning](https://semver.org/). New changes are added under **Unreleased** and move to a numbered version when released.
+
+## [Unreleased]
+
+Nothing yet.
 
 ## [0.1.0] - 2026-12-13
 
 First public pre-release.
 
 ### Added
-- Screen time tracking by app, website, category and hour with Day / Week / Month views and CSV export.
-- Power usage and electricity cost (hwmon PSU sensor), tariff history, configurable currency, weekly report, Top 5 energy consumers (estimated).
-- Productivity insights page with score, goals and weekly report.
-- PC activity timeline (boots, shutdowns, sleep, wake, lock, idle) from the systemd journal.
-- Sensor backends: KDE (KWin script), X11, GNOME (Mutter idle monitor and a GNOME Shell extension). Unavailable sensors show N/A.
-- Light and Dark appearance, tray icon with pause/resume.
-- Installer (`install.sh`) with dependency installation, application-menu entry, optional autostart, update and uninstall with or without data removal.
-- RPM package for Fedora and GitHub Actions for tests, RPM build and releases.
-
-### Notes
-- The currency defaults to USD; set yours in Settings > Power. Existing tariff values are not converted.
+- **Screen time**: active time per app, website, category and hour; Day / Week / Month views, timeline, detail view per app, CSV export. Brings: see exactly where your time goes.
+- **Accurate counting**: idle, lock screen, suspend, display-off and paused time are never counted; crashes lose at most 10 s; unknown periods show as unknown, not zero.
+- **Power usage and cost**: live and historical energy from the power supply sensor, tariff history, any currency, weekly report, Top 5 energy consumers (estimated), CSV export. Brings: know what your PC costs to run.
+- **Productivity insights**: productive / neutral / distracting categories, 0-100 score, comparisons, best hours, daily goals, weekly report.
+- **PC activity timeline**: boots, shutdowns, restarts, sleep, wake, lock and idle, imported from the systemd journal, with uptime statistics.
+- **Sensors for several desktops**: KDE (KWin script), X11, GNOME (Mutter idle and a GNOME Shell extension), auto-detected; unavailable sensors show N/A.
+- **Settings**: theme, pause, idle threshold, exclusions, retention, export, delete history, productivity classes and goals, power source/interval/calibration/currency/tariffs.
+- **Interface**: Apple-inspired design, Light and Dark, tray icon with pause/resume, single-instance dashboard.
+- **Install**: one-command installer (dependencies, app-menu entry, optional autostart, update without data loss, uninstall with or without data removal), RPM for Fedora, GitHub Actions for tests, RPM build and releases.
 
 ### Known limitations
 - Only Fedora KDE Plasma (Wayland) has been tested on a real session. GNOME and X11 backends are experimental.
+- Power: AC value is an estimate from the PSU's DC reading; only hwmon `corsair-psu` PSUs are supported, other machines show N/A.
+- The currency defaults to USD; existing tariff values are not converted.
