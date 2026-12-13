@@ -69,7 +69,9 @@ python3 -c "import PySide6.QtDBus" 2>/dev/null || { say "PySide6 (Qt for Python)
 # --- install (user level) ---
 "$SRC/packaging/stage.sh" "$SRC" "" "$PREFIX" "$UNITDIR"
 command -v update-desktop-database >/dev/null && update-desktop-database "$PREFIX/share/applications" 2>/dev/null || true
-command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q "$PREFIX/share/icons/hicolor" 2>/dev/null || true
+# KDE and GNOME pick up user icons by directory timestamp; a GTK cache without index.theme would hide them
+touch "$PREFIX/share/icons/hicolor" "$PREFIX"/share/icons/hicolor/*/apps 2>/dev/null || true
+command -v kbuildsycoca6 >/dev/null && kbuildsycoca6 >/dev/null 2>&1 || true
 systemctl --user daemon-reload 2>/dev/null || true
 
 if [ "$AUTOSTART" = ask ]; then

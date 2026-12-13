@@ -6,6 +6,7 @@ Every release and what it brings. Format: [Keep a Changelog](https://keepachange
 
 ### Fixed
 - The window and tray now always show the application icon (taskbar entry was blank).
+- The application-menu icon did not show on KDE: the installer no longer writes a GTK icon cache and refreshes the desktop cache instead.
 
 ### Changed
 - New application icon (PNG set 16-512 px) in the menu, taskbar and tray.
