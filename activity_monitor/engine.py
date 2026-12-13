@@ -5,7 +5,7 @@ Only ACTIVE produces usage. Durations come from the monotonic clock; UTC wall ti
 """
 import time
 
-from . import identity
+from . import identity, tabs
 
 PAUSED, SUSPENDED, LOCKED, INACTIVE_SESSION = "PAUSED", "SUSPENDED", "LOCKED", "INACTIVE_SESSION"
 DISPLAY_OFF, UNKNOWN, IDLE, EXCLUDED, ACTIVE = "DISPLAY_OFF", "UNKNOWN", "IDLE", "EXCLUDED", "ACTIVE"
@@ -24,10 +24,10 @@ class SystemClock:
 
 
 class _Open:
-    __slots__ = ("app", "category", "start_m", "start_u")
+    __slots__ = ("app", "category", "start_m", "start_u", "tab")
 
-    def __init__(self, app, category, start_m, start_u):
-        self.app, self.category, self.start_m, self.start_u = app, category, start_m, start_u
+    def __init__(self, app, category, start_m, start_u, tab=None):
+        self.app, self.category, self.start_m, self.start_u, self.tab = app, category, start_m, start_u, tab
 
 
 class Engine:
@@ -44,6 +44,8 @@ class Engine:
         self.focus_known = False         # fresh snapshot after start / resume / unlock / reconnect
         self.focus = None                # identity.Identity | None
         self.focus_normal = True
+        self.focus_title = None          # title of the focused window, kept only for browsers
+        self.track_tabs = bool(store.get("track_browser_tabs"))
         self.exclusions = {e.lower() for e in store.get("exclusions") or []}
         self._seq = {}
         self._open = None
@@ -102,11 +104,12 @@ class Engine:
             self.store.log_transition(u, state, reason)
             self.state = state
         target = self.focus.app_id if state == ACTIVE else None
+        tab = self._tab_label() if target else None
         cur = self._open
-        if cur and (target is None or target != cur.app):
+        if cur and (target is None or target != cur.app or tab != cur.tab):
             self._close(m, u, reason)  # always close the old interval before opening a new one
         if target and self._open is None:
-            self._open = _Open(target, self._cat.get(target, "other"), m, u)
+            self._open = _Open(target, self._cat.get(target, "other"), m, u, tab)
             self._last_tick_m, self._last_tick_u = m, u  # a fresh interval never inherits a stale tick
 
     def _close(self, m, u, reason, end_m=None):
@@ -119,7 +122,7 @@ class Engine:
         source = reason
         if end_m == m and abs((u - cur.start_u) - dur) > CLOCK_JUMP_MS:
             source = "clock-jump"  # wall clock moved inside the interval: monotonic duration wins
-        self.store.close_interval(self.session_id, cur.app, None, cur.category,
+        self.store.close_interval(self.session_id, cur.app, cur.tab, cur.category,
                                   cur.start_u, cur.start_u + dur, self.boot_id, source)
 
     # --- periodic ---
@@ -142,7 +145,7 @@ class Engine:
         cur = self._open
         if cur:
             elapsed = m - cur.start_m
-            self.store.write_checkpoint(self.session_id, cur.app, None, cur.start_u,
+            self.store.write_checkpoint(self.session_id, cur.app, cur.tab, cur.start_u,
                                         cur.start_u + elapsed, elapsed, self.boot_id)
         self.store.set("last_alive_ms", u)
         self._last_tick_m, self._last_tick_u = m, u
@@ -168,8 +171,30 @@ class Engine:
             self.store.upsert_app(ident, cat)
             self._cat[ident.app_id] = self.store.apps().get(ident.app_id, {}).get("category_id") or cat
         self.focus, self.focus_normal, self.focus_known = ident, normal, True
+        self.focus_title = None          # the title of the previous window must never label this one
         self.needs_snapshot = False
         self._apply("focus")
+
+    def _tab_label(self):
+        if not (self.track_tabs and self.focus and tabs.is_browser(self.focus.app_id)):
+            return None
+        return tabs.clean_title(self.focus_title, self.focus.app_id)
+
+    def title_changed(self, title, seq=None, snapshot=False, source="kwin-title"):
+        """Title (= active tab) of the focused window; only a browser's title is ever kept."""
+        if not self._accept(source, seq, snapshot):
+            return
+        keep = self.focus is not None and tabs.is_browser(self.focus.app_id)
+        self.focus_title = title if (keep and self.track_tabs) else None
+        self._apply("tab")
+
+    def set_track_tabs(self, on):
+        if on == self.track_tabs:
+            return
+        self.track_tabs = on
+        if not on:
+            self.focus_title = None
+        self._apply("tabs-setting")
 
     def idle_changed(self, idle):
         self.idle = idle

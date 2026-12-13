@@ -88,6 +88,7 @@ DEFAULT_SETTINGS = {
     "exclusions": [],           # app ids the user excluded
     "retention_days": 0,        # 0 = keep forever
     "paused": False,
+    "track_browser_tabs": False,  # store the active tab title of browsers (KDE only); off by default
     "media_mode": False,        # optional foreground-media extension; off by default
     # --- Power Usage & Cost ---
     "power_enabled": True,

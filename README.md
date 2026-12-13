@@ -15,7 +15,7 @@ Everything stays on your computer: no telemetry, no accounts, no cloud, no netwo
 
 ## Features
 
-- **Screen time**: active time per app, website (browser domain), category and hour; Day / Week / Month views; timeline; CSV export.
+- **Screen time**: active time per app, category and hour, plus an optional Top 5 tabs list inside a browser (KDE, off by default); Day / Week / Month views; timeline; CSV export.
 - **Accurate by design**: only the focused app counts while you are active; idle, lock screen, suspend, display-off and paused time are never counted; gaps are shown as unknown, not zero.
 - **Power usage & cost**: live and historical energy (Wh/kWh) from the power supply's own sensor when available; electricity cost from your own tariff, with tariff history and any currency; weekly report. Top 5 energy consumers (CPU/GPU attribution, clearly labelled *Estimated*).
 - **Productivity insights**: configurable productive / neutral / distracting categories, a 0-100 score, comparisons, most productive hours, daily goals, weekly report.

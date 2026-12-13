@@ -213,6 +213,11 @@ class Collector(QObject):
         self._last_focus_msg = time.monotonic()
         self.engine.focus_changed(resource_class, desktop_file, normal, seq=seq, snapshot=snapshot)
 
+    @Slot(int, bool, str)
+    def FocusTitle(self, seq, snapshot, title):
+        """Title of the focused window (sent by the KWin script for browsers only); stored only when enabled."""
+        self.engine.title_changed(title, seq=seq, snapshot=snapshot)
+
     # --- lock / sleep / session ---
     @Slot(bool)
     def on_lock_changed(self, locked):
@@ -501,6 +506,11 @@ class Collector(QObject):
 
     def apply_settings(self):
         self.engine.set_exclusions(self.store.get("exclusions") or [])
+        tabs_on = bool(self.store.get("track_browser_tabs"))
+        changed = tabs_on != self.engine.track_tabs
+        self.engine.set_track_tabs(tabs_on)
+        if changed and self.sensors.get("kwin"):
+            self.load_kwin_script()          # re-sends focus and title so the open interval gets its label
         want = int(self.store.get("idle_threshold_s")) * 1000
         if self.idle_proc is None or want != self.idle_timeout:
             self.start_idle()

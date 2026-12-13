@@ -6,6 +6,8 @@ Activity Monitor stores everything locally in `~/.local/share/activity-monitor/`
 
 It records which application has focus, when you are idle, lock/sleep state and system power readings. It does **not** record keystrokes, window contents or screen contents.
 
+Optional **Browser tabs** (Settings, off by default, KDE Plasma only): when turned on, the title of a browser's active tab (the browser window title, e.g. "Netflix") is stored next to the browser's time to show a Top 5 tabs list. Only browser windows are read, never URLs or page contents, and nothing leaves your computer. Titles can contain personal information, so keep this off if that matters to you; turning it off stops recording titles (already stored ones stay until you delete history).
+
 ## Supported versions
 
 Security fixes go to the latest release.

@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDateEdit, QD
                                QListWidget, QListWidgetItem, QMessageBox, QScrollArea, QSpinBox, QVBoxLayout,
                                QWidget)
 
-from . import model, pc_model, power as P, power_model, prod_model, theme as T, uptime, usage
+from . import model, pc_model, power as P, power_model, prod_model, tabs, theme as T, uptime, usage
 from .insights_pages import PcTimelinePage, ProductivityPage
 from .power_page import AppPowerCard, PowerPage
 from .categories import Categories
@@ -149,6 +149,7 @@ class MainWindow(QWidget):
         self.uptime = UptimeCard()
         self.hourly = HourlyChart()
         self.app_power = AppPowerCard()
+        self.tabs_card = UsageTable("Top 5 tabs", clickable=False)
         self.most = UsageTable("Most used")
         self.most.open_item.connect(self.open_detail)
         self.apps_table = UsageTable("Apps & websites")
@@ -173,7 +174,7 @@ class MainWindow(QWidget):
         self.prod_page.regenerate.connect(self._regen_prod_report)
         self.pc_page = PcTimelinePage()
         self.settings = self._build_settings()
-        for w in (self.prod_page, self.pc_page, self.power_page, self.summary, self.uptime, self.hourly, self.app_power, self.most,
+        for w in (self.prod_page, self.pc_page, self.power_page, self.summary, self.uptime, self.hourly, self.tabs_card, self.app_power, self.most,
                   self.search_box, self.apps_table, self.cat_table, self.timeline_card, self.settings):
             self.host_lay.addWidget(w)
         self.host_lay.addStretch(1)
@@ -282,6 +283,7 @@ class MainWindow(QWidget):
         self.hourly.setVisible(on_overview and bool(v.hour_bars))
         self.most.setVisible(key == "overview" and not detail)
         self.app_power.setVisible(bool(detail))
+        self.tabs_card.setVisible(bool(detail) and tabs.is_browser(detail))
         self.search_box.setVisible(key == "apps" and not detail)
         self.apps_table.setVisible(key == "apps" and not detail)
         self.cat_table.setVisible(key == "categories" and not detail)
@@ -298,6 +300,8 @@ class MainWindow(QWidget):
                                   lambda: uptime.current_ms(self.store))
         if detail:
             self._fill_app_power(detail, v)
+            if tabs.is_browser(detail):
+                self._fill_tabs(detail, v)
         sel = f" — {v.selected_day.strftime('%A, %B %-d')}" if (v.selected_day and period != "day") else ""
         if key == "overview" and not detail:
             self.most.title_label.setText("Most used" + sel)
@@ -314,6 +318,21 @@ class MainWindow(QWidget):
         if is_settings:
             self._sync_settings()
 
+    def _fill_tabs(self, app, v):
+        """Top 5 tabs of a browser for the period (or the selected day). Real data only, never guessed."""
+        a_ms, b_ms = usage.range_ms(*((v.selected_day,) * 2 if v.selected_day else (v.first, v.last)))
+        tv = tabs.top_tabs(self.store, app, a_ms, b_ms)
+        rows = list(tv.rows)
+        if tv.other_ms:
+            rows.append(model.Row("", "Other tabs", tv.other_ms, usage.share(tv.other_ms, tv.total_ms), "other", []))
+        if tv.unlabelled_ms and rows:
+            rows.append(model.Row("", "Tab not recorded", tv.unlabelled_ms, usage.share(tv.unlabelled_ms, tv.total_ms),
+                                  "other", []))
+        on = bool(self.store.get("track_browser_tabs"))
+        self.tabs_card.set_rows(rows, self.tokens, {},
+                                "No tab data for this period yet." if on else
+                                "Turn on Browser tabs in Settings to see which tabs you use.")
+
     def _fill_app_power(self, app, v):
         """Power block of an app's detail view: same period as the screen-time numbers above it."""
         a_ms, b_ms = usage.range_ms(v.first, v.last)
@@ -329,7 +348,7 @@ class MainWindow(QWidget):
     def _refresh_insight(self, key):
         """Productivity Insights / PC Activity Timeline: hide every screen-time card, reuse picker, cards and tokens."""
         for w in (self.summary, self.uptime, self.hourly, self.most, self.search_box, self.apps_table, self.cat_table,
-                  self.timeline_card, self.settings, self.detail_head, self.app_power):
+                  self.timeline_card, self.settings, self.detail_head, self.app_power, self.tabs_card):
             w.setVisible(False)
         msgs = []
         if self.status is None:
@@ -361,7 +380,7 @@ class MainWindow(QWidget):
     def _refresh_power(self):
         """Power Usage page: hides every screen-time card; same picker, cards, charts and tokens."""
         for w in (self.summary, self.uptime, self.hourly, self.most, self.search_box, self.apps_table, self.cat_table,
-                  self.timeline_card, self.settings, self.detail_head, self.app_power):
+                  self.timeline_card, self.settings, self.detail_head, self.app_power, self.tabs_card):
             w.setVisible(False)
         self.power_page.setVisible(True)
         g = self.store.get
@@ -500,6 +519,12 @@ class MainWindow(QWidget):
         trk.lay.addLayout(row("Idle threshold", self.idle_spin,
                               "Time counts until your last input plus this threshold. Reading without touching "
                               "the keyboard or mouse for longer may be undercounted."))
+        self.tabs_toggle = Toggle(False, "Browser tabs")
+        self.tabs_toggle.toggled.connect(lambda on: self._set("track_browser_tabs", on))
+        trk.lay.addLayout(row("Browser tabs", self.tabs_toggle,
+                              "Shows your most used tabs inside a browser. Stores the title of the active tab next to "
+                              "the browser's time (KDE only). Titles can contain personal information; they stay on "
+                              "this computer. Off by default."))
         self.excl_list = QListWidget()
         self.excl_list.setMaximumHeight(96)
         self.excl_list.setAccessibleName("Excluded apps")
@@ -754,6 +779,7 @@ class MainWindow(QWidget):
         self.pause_toggle.set_on(bool(g("paused")))
         days = g("retention_days") or 0
         self.retention_box.setCurrentIndex(next((i for i, (_, d) in enumerate(self.retention_opts) if d == days), 0))
+        self.tabs_toggle.set_on(bool(g("track_browser_tabs")))
         self.excl_list.clear()
         self.excl_list.addItems(sorted(g("exclusions") or []))
         cm = prod_model.class_map(self.store)
