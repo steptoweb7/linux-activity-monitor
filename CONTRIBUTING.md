@@ -2,6 +2,10 @@
 
 Thanks for helping. Bug reports with your desktop, session type (Wayland/X11) and distribution are the most valuable contribution right now, especially from GNOME and X11 users.
 
+## Keep the docs current
+
+User-visible changes go into [CHANGELOG.md](CHANGELOG.md); planned work lives in [ROADMAP.md](ROADMAP.md).
+
 ## Setup and tests
 
 ```bash

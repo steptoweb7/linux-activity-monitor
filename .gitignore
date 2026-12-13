@@ -14,3 +14,4 @@ build/
 .claude/
 .env
 *.pdf
+UPDATE_LOG.md

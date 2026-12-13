@@ -14,7 +14,7 @@ from decimal import ROUND_HALF_UP, Decimal
 HOUR_MS = 3_600_000
 Reading = namedtuple("Reading", "watts counter_wh")   # counter_wh: reliable cumulative meter counter or None
 MAX_PLAUSIBLE_W = 2000.0
-CURVE_VERSION = "cp9020259-80plus-ref-v1"
+CURVE_VERSION = "generic-80plus-ref-v1"
 # 80 PLUS laboratory reference points (10/20/50/100 % of a 1000 W unit), NOT guaranteed for this unit
 CURVE_POINTS = ((100.0, 0.8890), (200.0, 0.9221), (500.0, 0.9282), (1000.0, 0.8997))
 QUALITY_ORDER = ("measured_ac", "estimated_ac", "estimated_ac_low")

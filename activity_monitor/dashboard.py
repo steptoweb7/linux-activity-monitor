@@ -572,11 +572,11 @@ class MainWindow(QWidget):
         pw.lay.addLayout(row("Monitor power", self.pw_enabled,
                              "Records PC power independently of app tracking. Never sums CPU/GPU readings into the total."))
         self.pw_source = QComboBox()
-        self.pw_source_opts = [("Automatic", "auto"), ("Corsair PSU (hwmon)", "psu"), ("Off", "off")]
+        self.pw_source_opts = [("Automatic", "auto"), ("PSU sensor (hwmon)", "psu"), ("Off", "off")]
         self.pw_source.addItems([n for n, _ in self.pw_source_opts])
         self.pw_source.setAccessibleName("Power source")
         self.pw_source.activated.connect(lambda i: self._set("power_source", self.pw_source_opts[i][1]))
-        pw.lay.addLayout(row("Source", self.pw_source, "Priority: AC smart plug (not supported yet), then Corsair PSU."))
+        pw.lay.addLayout(row("Source", self.pw_source, "Priority: AC smart plug (not supported yet), then the PSU hwmon sensor."))
         self.pw_diag = QLabel("")
         self.pw_diag.setObjectName("muted")
         self.pw_diag.setWordWrap(True)

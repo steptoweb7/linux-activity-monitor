@@ -16,7 +16,7 @@ RULES = {  # first match wins, order matters (ai before dev)
     "browser": ["firefox", "chrome", "chromium", "brave", "vivaldi", "zen", "opera", "librewolf", "edge"],
     "ai": ["chatgpt", "gemini", "copilot", "codex", "perplexity", "ollama", "lmstudio", "mistral", "deepseek"],
     "dev": ["konsole", "kitty", "alacritty", "terminal", "ptyxis", "code", "cursor", "jetbrains",
-            "pycharm", "kate", "zed", "gitkraken", "antigravity", "dolphin-emu-no"],
+            "pycharm", "kate", "zed", "gitkraken"],
     "games": ["steam", "lutris", "heroic", "game", "wine", "proton", "minecraft", "retroarch",
               "bottles", "itch"],
     "social": ["discord", "telegram", "slack", "signal", "whatsapp", "thunderbird", "teams", "zoom"],
