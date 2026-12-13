@@ -1,5 +1,5 @@
 Name:           activity-monitor
-Version:        0.1.0
+Version:        0.1.1
 Release:        1%{?dist}
 Summary:        Screen time, app usage, energy and productivity monitor for Linux
 License:        MIT
@@ -46,5 +46,5 @@ Optional autostart at login (per user):  activity-monitor enable-autostart
 MSG
 
 %changelog
-* Sun Dec 13 2026 Activity Monitor contributors - 0.1.0-1
-- Initial pre-release
+* Sun Dec 13 2026 Activity Monitor contributors - 0.1.1-1
+- Per-app power block in app detail view; see CHANGELOG

@@ -58,6 +58,48 @@ class Metric(QWidget):
         self.value.setAccessibleName(f"{self.title.text()}: {value}")
 
 
+class AppPowerCard(Card):
+    """Per-app power block shown in an app's detail view. All values are estimates (see Power Usage page)."""
+
+    def __init__(self):
+        super().__init__()
+        self.title = QLabel("Power usage")
+        self.title.setObjectName("cardTitle")
+        self.lay.addWidget(self.title)
+        row = QHBoxLayout()
+        self.m_energy, self.m_cost, self.m_share, self.m_live = (Metric("Energy"), Metric("Electricity cost"),
+                                                                 Metric("Share of PC energy"), Metric("Live power"))
+        for m in (self.m_energy, self.m_cost, self.m_share, self.m_live):
+            row.addWidget(m, 1)
+        self.lay.addLayout(row)
+        self.note = QLabel("")
+        self.note.setObjectName("muted")
+        self.note.setWordWrap(True)
+        self.lay.addWidget(self.note)
+
+    def show_app(self, store, app_id, a_ms, b_ms, known, live, period_label):
+        """Fill from the stored per-app hourly energy. Unavailable data is shown as N/A, never as zero."""
+        set_currency(store.get("currency"))
+        self.title.setText(f"Power usage · {period_label} · Estimated")
+        top = M.top_apps(store, a_ms, b_ms, known, live, limit=100000)
+        row = next((r for r in top.rows if r.app_id == app_id), None)
+        if not top.has_data or row is None:
+            for m in (self.m_energy, self.m_cost, self.m_share):
+                m.set("N/A")
+            live_w = (live or {}).get("apps", {}).get(app_id, {}).get("w") if live else None
+            self.m_live.set("N/A" if live_w is None else f"{live_w:.0f} W")
+            self.note.setText("No power data attributed to this app in this period (power monitoring off, sensor "
+                              "unavailable, or the app was not running).")
+            return
+        self.m_energy.set(fmt_energy_wh(row.wh), f"CPU {fmt_energy_wh(row.cpu_wh)} · GPU {fmt_energy_wh(row.gpu_wh)}")
+        self.m_cost.set(fmt_money(row.cost) if row.cost is not None else "N/A",
+                        "Using your tariff" if row.cost is not None else "No tariff set for this period")
+        self.m_share.set(f"{row.share * 100:.1f}%", "Of energy used by the PC")
+        self.m_live.set("N/A" if row.live_w is None else f"{row.live_w:.0f} W", "Right now" if row.live_w is not None else "Shown for the current period")
+        self.note.setText("Estimate: the PSU total is split by this app's measured CPU and GPU activity; "
+                          "background processes of the app are included and counted once.")
+
+
 class AppIcon(QWidget):
     def __init__(self):
         super().__init__()

@@ -3,21 +3,20 @@ import json
 import os
 from datetime import date
 
-from PySide6.QtCore import QDate, QSize, Qt, QTimer
+from PySide6.QtCore import QDate, Qt, QTimer
 from PySide6.QtDBus import QDBusConnection, QDBusInterface
-from PySide6.QtGui import QAction, QColor, QFont, QKeySequence
+from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDateEdit, QDoubleSpinBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
-                               QListWidget, QListWidgetItem, QMessageBox, QScrollArea, QSpinBox, QStackedWidget, QVBoxLayout,
+                               QListWidget, QListWidgetItem, QMessageBox, QScrollArea, QSpinBox, QVBoxLayout,
                                QWidget)
 
 from . import model, pc_model, power as P, power_model, prod_model, theme as T, usage
 from .insights_pages import PcTimelinePage, ProductivityPage
-from .power_page import PowerPage
+from .power_page import AppPowerCard, PowerPage
 from .categories import Categories
-from .store import Store
 from .usage import fmt_duration
-from .widgets import (BarChart, Card, FlatButton, HourlyChart, PeriodPicker, Sidebar, Toggle, UsageSummary,
-                      UsageTable, font, paint_app_icon)
+from .widgets import (Card, FlatButton, HourlyChart, PeriodPicker, Sidebar, Toggle, UsageSummary,
+                      UsageTable, font)
 
 SERVICE, PATH, IFACE = "io.github.steptoweb7.ActivityMonitor.Collector", "/Collector", "io.github.steptoweb7.ActivityMonitor.Collector"
 
@@ -148,6 +147,7 @@ class MainWindow(QWidget):
         self.summary = UsageSummary()
         self.summary.day_selected.connect(self._bar_selected)
         self.hourly = HourlyChart()
+        self.app_power = AppPowerCard()
         self.most = UsageTable("Most used")
         self.most.open_item.connect(self.open_detail)
         self.apps_table = UsageTable("Apps & websites")
@@ -172,7 +172,7 @@ class MainWindow(QWidget):
         self.prod_page.regenerate.connect(self._regen_prod_report)
         self.pc_page = PcTimelinePage()
         self.settings = self._build_settings()
-        for w in (self.prod_page, self.pc_page, self.power_page, self.summary, self.hourly, self.most, self.search_box, self.apps_table,
+        for w in (self.prod_page, self.pc_page, self.power_page, self.summary, self.hourly, self.app_power, self.most, self.search_box, self.apps_table,
                   self.cat_table, self.timeline_card, self.settings):
             self.host_lay.addWidget(w)
         self.host_lay.addStretch(1)
@@ -279,6 +279,7 @@ class MainWindow(QWidget):
         self.summary.setVisible(on_overview)
         self.hourly.setVisible(on_overview and bool(v.hour_bars))
         self.most.setVisible(key == "overview" and not detail)
+        self.app_power.setVisible(bool(detail))
         self.search_box.setVisible(key == "apps" and not detail)
         self.apps_table.setVisible(key == "apps" and not detail)
         self.cat_table.setVisible(key == "categories" and not detail)
@@ -290,6 +291,8 @@ class MainWindow(QWidget):
             self.summary.show_view(v, t, self.selected_day)
             if v.hour_bars:
                 self.hourly.show_view(v, t)
+        if detail:
+            self._fill_app_power(detail, v)
         sel = f" — {v.selected_day.strftime('%A, %B %-d')}" if (v.selected_day and period != "day") else ""
         if key == "overview" and not detail:
             self.most.title_label.setText("Most used" + sel)
@@ -306,10 +309,22 @@ class MainWindow(QWidget):
         if is_settings:
             self._sync_settings()
 
+    def _fill_app_power(self, app, v):
+        """Power block of an app's detail view: same period as the screen-time numbers above it."""
+        a_ms, b_ms = usage.range_ms(v.first, v.last)
+        live = None
+        if v.first <= date.today() <= v.last:
+            try:
+                live = json.loads(self.client.call_str("PowerLiveApps") or "null")
+            except ValueError:
+                live = None
+        label = {"day": "Day", "week": "Week", "month": "Month"}[self.picker.period]
+        self.app_power.show_app(self.store, app, a_ms, b_ms, self.store.apps(), live, label)
+
     def _refresh_insight(self, key):
         """Productivity Insights / PC Activity Timeline: hide every screen-time card, reuse picker, cards and tokens."""
         for w in (self.summary, self.hourly, self.most, self.search_box, self.apps_table, self.cat_table,
-                  self.timeline_card, self.settings, self.detail_head):
+                  self.timeline_card, self.settings, self.detail_head, self.app_power):
             w.setVisible(False)
         msgs = []
         if self.status is None:
@@ -341,7 +356,7 @@ class MainWindow(QWidget):
     def _refresh_power(self):
         """Power Usage page: hides every screen-time card; same picker, cards, charts and tokens."""
         for w in (self.summary, self.hourly, self.most, self.search_box, self.apps_table, self.cat_table,
-                  self.timeline_card, self.settings, self.detail_head):
+                  self.timeline_card, self.settings, self.detail_head, self.app_power):
             w.setVisible(False)
         self.power_page.setVisible(True)
         g = self.store.get

@@ -100,3 +100,24 @@ class TopApps(unittest.TestCase):
         self.assertEqual(t.other.name, "2 other apps")
         self.assertAlmostEqual(sum(r.share for r in t.rows) + t.other.share + t.unattributed.share, 1.0)
         self.assertEqual(str(P.money(t.rows[0].cost)), "1.00")       # 0.5 kWh x 2 per kWh
+
+
+class AppPowerCardTests(unittest.TestCase):
+    def test_app_detail_card_shows_energy_and_na(self):
+        import os, tempfile
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtWidgets import QApplication
+        from activity_monitor import power_page
+        app = QApplication.instance() or QApplication([])
+        s = Store(os.path.join(tempfile.mkdtemp(), "t.sqlite3"))
+        s.con.execute("INSERT INTO power_tariffs(valid_from_ms,price_per_kwh,vat_included,confirmed,source) VALUES(0,'2',1,1,'t')")
+        s.con.execute("INSERT INTO power_apps VALUES(0,'org.example.Game',500,200,300)")
+        s.con.execute("INSERT INTO power_apps VALUES(0,'org.example.Other',500,500,0)")
+        card = power_page.AppPowerCard()
+        card.show_app(s, "org.example.Game", 0, 3_600_000, {}, None, "Day")
+        self.assertEqual(card.m_energy.value.text(), "0.50 kWh")
+        self.assertEqual(card.m_share.value.text(), "50.0%")
+        self.assertEqual(card.m_cost.value.text(), "1.00 USD")
+        self.assertEqual(card.m_live.value.text(), "N/A")           # no live data -> N/A, not 0
+        card.show_app(s, "org.example.Missing", 0, 3_600_000, {}, None, "Day")
+        self.assertEqual(card.m_energy.value.text(), "N/A")

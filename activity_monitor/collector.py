@@ -12,7 +12,7 @@ from . import power as P
 from . import power_attr as A
 from . import pc_journal, power_report, prod_report, sensors
 from . import x11 as x11mod
-from .engine import ACTIVE, Engine
+from .engine import Engine
 from .store import DEFAULT_SETTINGS, Store
 
 SERVICE, PATH, IFACE = "io.github.steptoweb7.ActivityMonitor.Collector", "/Collector", "io.github.steptoweb7.ActivityMonitor.Collector"

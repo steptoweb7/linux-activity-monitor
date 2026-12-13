@@ -6,6 +6,14 @@ Every release and what it brings. Format: [Keep a Changelog](https://keepachange
 
 Nothing yet.
 
+## [0.1.1] - 2026-12-13
+
+### Added
+- **Power usage per app**: opening an app from Overview now shows a "Power usage" card under its screen-time charts, for the selected Day / Week / Month: estimated energy (with CPU / GPU split), electricity cost in your currency, share of the PC's total energy and live power. Shows N/A when no power data exists for the app, never zero.
+
+### Changed
+- Removed unused imports in the dashboard and models (no behaviour change).
+
 ## [0.1.0] - 2026-12-13
 
 First public pre-release.

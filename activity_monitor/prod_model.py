@@ -5,7 +5,6 @@ from collections import defaultdict, namedtuple
 from datetime import datetime, timedelta
 
 from . import usage
-from .categories import Categories
 from .model import Bar
 
 CLASSES = ("productive", "neutral", "distracting")
