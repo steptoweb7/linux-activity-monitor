@@ -10,7 +10,7 @@ jobs:
     container: fedora:latest
     steps:
       - name: Install dependencies
-        run: dnf install -y python3 python3-pyside6 git rpm-build systemd libX11 libXScreenSaver
+        run: dnf install -y python3 python3-pyside6 git rpm-build systemd libX11 libXScrnSaver
       - uses: actions/checkout@v4
       - name: Unit tests
         run: QT_QPA_PLATFORM=offscreen python3 -m unittest discover -s tests -v

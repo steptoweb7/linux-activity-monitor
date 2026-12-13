@@ -11,7 +11,7 @@ Requires:       python3
 Requires:       python3-pyside6
 Requires:       systemd
 Recommends:     libX11
-Recommends:     libXScreenSaver
+Recommends:     libXScrnSaver
 
 %description
 An open-source activity monitor for Linux. Tracks screen time, app usage,
