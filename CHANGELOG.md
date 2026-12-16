@@ -5,9 +5,11 @@ Every release and what it brings. Format: [Keep a Changelog](https://keepachange
 ## [Unreleased]
 
 ### Fixed
+- The window waits at most 2 s for the collector when reading status (it used to wait up to 25 s and could show "not responding"); actions such as reports and history deletion still wait longer.
 - Read-only lists (Top 5 tabs, Categories): a click now always highlights the row under the mouse and the highlight stays through refreshes; the keyboard focus ring no longer appears after a mouse click, and a tooltip shows the full text of shortened names.
 
 ### Added
+- Freeze diagnostics: if the window's event loop is blocked for 8 s, the Python stacks are written to `freeze.log` in the local data folder.
 - **Top 5 tabs** in a browser's detail view (KDE Plasma). New Settings option **Browser tabs** (off by default) stores the active tab's title next to the browser's time; tab switches split the time per tab. Each row shows the site and a shortened title (e.g. `emag.ro · Carcase PC Corenia`); the site is looked up read-only in the browser's own history on this computer and is never stored. Only browser windows are read, never URLs or page contents. See SECURITY.md.
 
 ### Changed

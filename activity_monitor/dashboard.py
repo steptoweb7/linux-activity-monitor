@@ -1,4 +1,5 @@
 """Dashboard window (read-only view of the SQLite database; settings go through the collector)."""
+import faulthandler
 import json
 import os
 from datetime import date
@@ -57,12 +58,16 @@ def stylesheet(t):
 
 
 class CollectorClient:
+    READ_TIMEOUT_MS = 2000      # the window must never wait long on a busy collector (default is 25 s)
+
     def __init__(self):
         self.iface = QDBusInterface(SERVICE, PATH, IFACE, QDBusConnection.sessionBus())
+        self.iface.setTimeout(self.READ_TIMEOUT_MS)
 
     def status(self):
         if not self.iface.isValid():
             self.iface = QDBusInterface(SERVICE, PATH, IFACE, QDBusConnection.sessionBus())
+            self.iface.setTimeout(self.READ_TIMEOUT_MS)
         if not self.iface.isValid():
             return None
         r = self.iface.call("Status").arguments()
@@ -71,15 +76,25 @@ class CollectorClient:
         except ValueError:
             return None
 
-    def call_str(self, name, *args):
+    def _invoke(self, name, args, slow):
+        """Reads wait at most READ_TIMEOUT_MS; actions that really take time (reports, history) wait up to 25 s."""
+        if slow:
+            self.iface.setTimeout(25_000)
+        try:
+            return self.iface.call(name, *args)
+        finally:
+            if slow:
+                self.iface.setTimeout(self.READ_TIMEOUT_MS)
+
+    def call_str(self, name, *args, slow=False):
         """Slot that returns a string ('' = ok / nothing); None if the collector is unreachable."""
         if not self.iface.isValid():
             return None
-        r = self.iface.call(name, *args).arguments()
+        r = self._invoke(name, args, slow).arguments()
         return str(r[0]) if r else ""
 
     def call(self, name, *args):
-        return self.iface.isValid() and self.iface.call(name, *args).type() != 3  # 3 = ErrorMessage
+        return self.iface.isValid() and self._invoke(name, args, True).type() != 3  # 3 = ErrorMessage
 
 
 class Page(QWidget):
@@ -182,6 +197,7 @@ class MainWindow(QWidget):
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh)
         self.timer.start(5000)
+        self._arm_watchdog()
         for seq, fn in ((QKeySequence("Ctrl+Left"), lambda: self.picker.step(-1)),
                         (QKeySequence("Ctrl+Right"), lambda: self.picker.step(1)),
                         (QKeySequence("Ctrl+T"), self.picker.go_today),
@@ -318,6 +334,18 @@ class MainWindow(QWidget):
         if is_settings:
             self._sync_settings()
 
+    def _arm_watchdog(self):
+        """If the window's event loop is blocked for 8 s, the Python stack of every thread is written to
+        freeze.log in the data folder (local only), so a 'not responding' freeze can be traced to its cause."""
+        try:
+            from .store import data_dir
+            self._wd_file = open(os.path.join(data_dir(), "freeze.log"), "a")
+        except OSError:
+            return
+        self._wd_timer = QTimer(self)
+        self._wd_timer.timeout.connect(lambda: faulthandler.dump_traceback_later(8, file=self._wd_file))
+        self._wd_timer.start(1000)
+
     def _fill_tabs(self, app, v):
         """Top 5 tabs of a browser for the period (or the selected day). Real data only, never guessed."""
         a_ms, b_ms = usage.range_ms(*((v.selected_day,) * 2 if v.selected_day else (v.first, v.last)))
@@ -370,7 +398,7 @@ class MainWindow(QWidget):
         from datetime import timedelta
         today = date.today()
         monday = today - timedelta(days=today.weekday()) - timedelta(days=7)
-        path = self.client.call_str("ProdGenerateReport", monday.isoformat())
+        path = self.client.call_str("ProdGenerateReport", monday.isoformat(), slow=True)
         QTimer.singleShot(300, self.refresh)
         if path:
             from PySide6.QtCore import QUrl
@@ -706,7 +734,7 @@ class MainWindow(QWidget):
         frm = int(dt(d.year(), d.month(), d.day()).astimezone().timestamp() * 1000)
         err = self.client.call_str("PowerAddTariff", json.dumps({
             "valid_from_ms": frm, "valid_to_ms": None, "price_per_kwh": price, "vat_included": int(self.t_vat.isChecked()),
-            "confirmed": int(self.t_conf.isChecked()), "source": "user"}))
+            "confirmed": int(self.t_conf.isChecked()), "source": "user"}), slow=True)
         if err is None:
             err = "The collector is not running."
         if err:
@@ -737,7 +765,7 @@ class MainWindow(QWidget):
         from datetime import date, timedelta
         today = date.today()
         monday = today - timedelta(days=today.weekday()) - timedelta(days=7)
-        path = self.client.call_str("PowerGenerateReport", monday.isoformat())
+        path = self.client.call_str("PowerGenerateReport", monday.isoformat(), slow=True)
         QTimer.singleShot(300, self.refresh)
         if path:
             from PySide6.QtCore import QUrl
