@@ -4,6 +4,8 @@ Every release and what it brings. Format: [Keep a Changelog](https://keepachange
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-21
+
 ### Fixed
 - "Tracking was unavailable for ..." no longer counts the time the PC was powered off or asleep, only time it was on without the collector running.
 - The window waits at most 2 s for the collector when reading status (it used to wait up to 25 s and could show "not responding"); actions such as reports and history deletion still wait longer.

@@ -1,5 +1,5 @@
 Name:           activity-monitor
-Version:        0.2.0
+Version:        0.3.0
 Release:        1%{?dist}
 Summary:        Screen time, app usage, energy and productivity monitor for Linux
 License:        MIT
@@ -46,6 +46,9 @@ Optional autostart at login (per user):  activity-monitor enable-autostart
 MSG
 
 %changelog
+* Mon Dec 21 2026 Activity Monitor contributors - 0.3.0-1
+- Top 5 browser tabs, hours-and-minutes durations, selection and coverage fixes; see CHANGELOG
+
 * Sun Dec 13 2026 Activity Monitor contributors - 0.2.0-1
 - Overview: Current Uptime and Daily/Weekly/Monthly Uptime
 
