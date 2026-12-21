@@ -5,6 +5,7 @@ Every release and what it brings. Format: [Keep a Changelog](https://keepachange
 ## [Unreleased]
 
 ### Fixed
+- "Tracking was unavailable for ..." no longer counts the time the PC was powered off or asleep, only time it was on without the collector running.
 - The window waits at most 2 s for the collector when reading status (it used to wait up to 25 s and could show "not responding"); actions such as reports and history deletion still wait longer.
 - Read-only lists (Top 5 tabs, Categories): a click now always highlights the row under the mouse and the highlight stays through refreshes; the keyboard focus ring no longer appears after a mouse click, and a tooltip shows the full text of shortened names.
 

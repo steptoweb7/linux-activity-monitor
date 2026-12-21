@@ -80,10 +80,14 @@ def build(store, period, anchor, app_filter=None, selected_day=None, now_ms=None
                                  _utc_ms(datetime(d_.year, d_.month, d_.day, h_), off_) >= now_ms, False))
 
     # partial coverage: time inside the range when the collector was not running / sleeping unknown
-    gap_ms = 0
-    for gs, ge, reason in store.gaps_between(a, b_eff):
-        if reason in ("collector-down", "stall", "clock-jump"):
-            gap_ms += max(0, min(ge, b_eff) - max(gs, a))
+    gaps = [(max(gs, a), min(ge, b_eff)) for gs, ge, reason in store.gaps_between(a, b_eff)
+            if reason in ("collector-down", "stall", "clock-jump")]
+    from . import pc_model                     # imported here: pc_model itself imports this module
+    awake = [(sg.start, sg.end) for sg in pc_model.partition(store, a, b_eff, now_ms) if sg.state in pc_model.AWAKE]
+    if awake:                                  # a PC that was off or asleep is not a tracking failure
+        gap_ms = sum(max(0, min(ge, ae) - max(gs, as_)) for gs, ge in gaps for as_, ae in awake)
+    else:                                      # no power history: keep every gap
+        gap_ms = sum(max(0, ge - gs) for gs, ge in gaps)
     note = ""
     if gap_ms >= 60_000:
         note = f"Tracking was unavailable for {usage.fmt_duration(gap_ms)} in this period."

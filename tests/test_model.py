@@ -66,5 +66,24 @@ class ModelTests(unittest.TestCase):
         self.assertEqual([(g.name, g.ms // MIN) for g in segs], [("Kate", 20), ("Brave", 5)])
 
 
+class GapNoteTests(unittest.TestCase):
+    def test_powered_off_time_is_not_reported_as_tracking_unavailable(self):
+        st = Store(os.path.join(tempfile.mkdtemp(), "g.sqlite3"))
+        day = date(2026, 12, 21)
+        st.con.execute("INSERT INTO pc_boots VALUES('b1',?,NULL,'running')", (ms(day, 12, 56),))
+        st.add_gap(ms(day, 0), ms(day, 12, 56), "collector-down")             # PC was off: no boot covers it
+        v = model.build(st, "day", day, now_ms=ms(day, 20))
+        self.assertEqual(v.coverage_note, "")
+        st.add_gap(ms(day, 14), ms(day, 15), "collector-down")                # PC on, collector really down
+        v = model.build(st, "day", day, now_ms=ms(day, 20))
+        self.assertIn("1h 00m", v.coverage_note)
+
+    def test_without_power_history_every_gap_counts(self):
+        st = Store(os.path.join(tempfile.mkdtemp(), "g.sqlite3"))
+        day = date(2026, 12, 21)
+        st.add_gap(ms(day, 1), ms(day, 3), "collector-down")
+        self.assertIn("2h 00m", model.build(st, "day", day, now_ms=ms(day, 20)).coverage_note)
+
+
 if __name__ == "__main__":
     unittest.main()
