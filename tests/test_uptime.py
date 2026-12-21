@@ -58,6 +58,13 @@ class UptimeTests(unittest.TestCase):
         tue = U.build(self.st, "day", date(2026, 12, 8), ms(2026, 12, 8, 12))
         self.assertEqual((mon.total, tue.total), (2 * H, 2 * H))
 
+    def test_locked_time_is_reported_separately_and_still_counts_as_uptime(self):
+        self.boot("a", ms(2026, 12, 7, 8), None, "running")
+        self.c.execute("INSERT INTO transitions(utc_ms,state,reason) VALUES(?,?,?)", (ms(2026, 12, 7, 9), "LOCKED", ""))
+        self.c.execute("INSERT INTO transitions(utc_ms,state,reason) VALUES(?,?,?)", (ms(2026, 12, 7, 13), "ACTIVE", ""))
+        v = U.build(self.st, "day", date(2026, 12, 7), ms(2026, 12, 7, 14))
+        self.assertEqual((v.total, v.locked), (6 * H, 4 * H))
+
     def test_no_history_gives_empty_view(self):
         v = U.build(self.st, "day", date(2026, 12, 7), ms(2026, 12, 7, 12))
         self.assertFalse(v.has_data)

@@ -633,9 +633,12 @@ class UptimeCard(Card):
         self.tot_value.setText(fmt_duration(v.total) if v.has_data else "—")
         self.tot_value.setAccessibleName(f"{self.TITLES[v.period]}: {self.tot_value.text()}")
         if v.period == "day":
-            self.tot_sub.setText(v.first.strftime("%A, %B %-d") + " · all starts, sleep not counted")
+            sub = v.first.strftime("%A, %B %-d") + " · all starts, sleep not counted"
         else:
-            self.tot_sub.setText(f"Daily average {fmt_duration(v.daily_avg)}")
+            sub = f"Daily average {fmt_duration(v.daily_avg)}"
+        if v.locked >= 60_000:
+            sub += f"\nScreen locked: {fmt_duration(v.locked)}"
+        self.tot_sub.setText(sub)
         self.chart.setVisible(v.period != "day")
         self.tail.setVisible(v.period == "day")
         if v.period != "day":
